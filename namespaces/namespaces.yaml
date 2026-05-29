@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gamedev
+  labels:
+    business-unit: gamedev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: genai
+  labels:
+    business-unit: genai
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: riskmanagement
+  labels:
+    business-unit: riskmanagement

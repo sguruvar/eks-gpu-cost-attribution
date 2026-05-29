@@ -1,0 +1,45 @@
+operator:
+  defaultRuntime: containerd
+
+driver:
+  enabled: true
+
+toolkit:
+  enabled: true
+
+devicePlugin:
+  enabled: true
+  config:
+    name: device-plugin-config
+    default: mig-mixed
+    data:
+      mig-mixed: |
+        version: v1
+        flags:
+          migStrategy: mixed
+        sharing:
+          mig:
+            renameByDefault: false
+
+dcgmExporter:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    honorLabels: true
+    additionalLabels:
+      release: kube-prometheus-stack
+  env:
+    - name: DCGM_EXPORTER_KUBERNETES
+      value: "true"
+
+migManager:
+  enabled: true
+  env:
+    - name: WITH_REBOOT
+      value: "true"
+
+nodeStatusExporter:
+  enabled: true
+
+node-feature-discovery:
+  enabled: true

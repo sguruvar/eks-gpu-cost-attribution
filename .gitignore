@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Terraform
+terraform/irsa/.terraform/
+terraform/irsa/*.tfstate
+terraform/irsa/*.tfstate.backup
+terraform/irsa/.terraform.lock.hcl
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / credentials
+.env
+.env.*
+*.key
+*.crt
+*.pem
+
+# Kubernetes
+kubeconfig*
+*.secret.yaml
+
+# Speckit internal (not needed for reproducibility)
+.specify/
+specs/
+
+# Claude Code
+.claude/
+
+# Backup files
+*.bak
+
+# Screenshots (referenced in medium.md but stored externally)
+screenshot*.png

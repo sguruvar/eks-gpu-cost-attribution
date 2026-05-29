@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: batch-risk-monte-carlo
+  namespace: riskmanagement
+  labels:
+    app: batch-risk-monte-carlo
+    business-unit: riskmanagement
+spec:
+  replicas: 16
+  selector:
+    matchLabels:
+      app: batch-risk-monte-carlo
+  template:
+    metadata:
+      labels:
+        app: batch-risk-monte-carlo
+        business-unit: riskmanagement
+    spec:
+      containers:
+        - name: gpu-workload
+          image: chrstnhntschl/gpu_burn:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                /root/gpu_burn 6
+                sleep 4
+              done
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        workload: gpu

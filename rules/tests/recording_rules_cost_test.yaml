@@ -1,0 +1,71 @@
+rule_files:
+  - ../gpu-recording-rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # 3 pods in gamedev (3 slices, high utilization ~80%)
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="game-pod-1",namespace="gamedev",GPU_I_ID="0",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8'
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="game-pod-2",namespace="gamedev",GPU_I_ID="1",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8'
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="game-pod-3",namespace="gamedev",GPU_I_ID="2",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8'
+
+      # 2 pods in genai (2 slices, low utilization ~30%)
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="infer-pod-1",namespace="genai",GPU_I_ID="3",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3'
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="infer-pod-2",namespace="genai",GPU_I_ID="4",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3'
+
+      # 2 pods in riskmanagement (2 slices, medium utilization ~60%)
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="risk-pod-1",namespace="riskmanagement",GPU_I_ID="5",gpu="1",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6'
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="risk-pod-2",namespace="riskmanagement",GPU_I_ID="6",gpu="1",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6'
+
+      # Price metric
+      - series: 'gpu_slice_price_per_hour{instance_type="p4d.24xlarge",region="us-east-1"}'
+        values: '0.5853 0.5853 0.5853 0.5853 0.5853 0.5853 0.5853 0.5853 0.5853 0.5853'
+
+    promql_expr_test:
+      # Tier 2: slice counts
+      - expr: 'namespace:gpu_slices_allocated:sum{namespace="gamedev"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="gamedev"}'
+            value: 3
+
+      - expr: 'namespace:gpu_slices_allocated:sum{namespace="genai"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="genai"}'
+            value: 2
+
+      # Tier 2: utilization averages
+      - expr: 'namespace:gpu_utilization:avg{namespace="gamedev"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="gamedev"}'
+            value: 0.8
+
+      - expr: 'namespace:gpu_utilization:avg{namespace="genai"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="genai"}'
+            value: 0.3
+
+      # Tier 3: waste fraction
+      - expr: 'namespace:gpu_waste_fraction:ratio{namespace="genai"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="genai"}'
+            value: 0.7
+
+      - expr: 'namespace:gpu_waste_fraction:ratio{namespace="riskmanagement"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{namespace="riskmanagement"}'
+            value: 0.4

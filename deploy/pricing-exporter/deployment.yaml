@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-pricing-exporter
+  namespace: monitoring
+  labels:
+    app: gpu-pricing-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gpu-pricing-exporter
+  template:
+    metadata:
+      labels:
+        app: gpu-pricing-exporter
+    spec:
+      serviceAccountName: gpu-pricing-exporter
+      containers:
+        - name: pricing-exporter
+          image: python:3.11-slim
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              pip install --quiet boto3 prometheus-client pyyaml &&
+              python -m src.pricing_exporter.main
+          workingDir: /app
+          ports:
+            - containerPort: 9100
+              name: metrics
+          env:
+            - name: AWS_REGION
+              value: "us-west-2"
+            - name: INSTANCE_TYPES
+              value: "p4d.24xlarge"
+            - name: REFRESH_INTERVAL_HOURS
+              value: "6"
+            - name: EXPORTER_PORT
+              value: "9100"
+          volumeMounts:
+            - name: code
+              mountPath: /app/src/pricing_exporter
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9100
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 9100
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: code
+          configMap:
+            name: pricing-exporter-code

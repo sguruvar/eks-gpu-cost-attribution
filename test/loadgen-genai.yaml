@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serve-llm-inference
+  namespace: genai
+  labels:
+    app: serve-llm-inference
+    business-unit: genai
+spec:
+  replicas: 20
+  selector:
+    matchLabels:
+      app: serve-llm-inference
+  template:
+    metadata:
+      labels:
+        app: serve-llm-inference
+        business-unit: genai
+    spec:
+      containers:
+        - name: gpu-workload
+          image: chrstnhntschl/gpu_burn:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                /root/gpu_burn 3
+                sleep 7
+              done
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        workload: gpu

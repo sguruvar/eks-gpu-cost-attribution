@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gpu-recording-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: gpu.recording.tier1
+      interval: 60s
+      rules:
+        # Tier 1: Per-pod 5-minute smoothed utilization
+        # Filter: only BU namespaces (exclude gpu-operator, monitoring, kube-system)
+        - record: namespace_pod:dcgm_gr_engine_active:avg5m
+          expr: avg_over_time(DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod!="",namespace=~"gamedev|genai|riskmanagement"}[5m])
+
+    - name: gpu.recording.tier2
+      interval: 60s
+      rules:
+        # Tier 2: Per-namespace slice count (BU namespaces only)
+        - record: namespace:gpu_slices_allocated:sum
+          expr: count(DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod!="",namespace=~"gamedev|genai|riskmanagement"}) by (namespace)
+
+        # Tier 2: Per-namespace average utilization
+        - record: namespace:gpu_utilization:avg
+          expr: avg(namespace_pod:dcgm_gr_engine_active:avg5m) by (namespace)
+
+    - name: gpu.recording.tier3
+      interval: 60s
+      rules:
+        # Tier 3: Allocated cost per hour (slices × per-slice price)
+        - record: namespace:gpu_allocated_cost_per_hour:sum
+          expr: |
+            namespace:gpu_slices_allocated:sum
+            * on() group_left()
+            gpu_slice_price_per_hour
+
+        # Tier 3: Effective cost (allocated × utilization)
+        - record: namespace:gpu_effective_cost_per_hour:sum
+          expr: |
+            namespace:gpu_allocated_cost_per_hour:sum
+            * namespace:gpu_utilization:avg
+
+        # Tier 3: Waste fraction (1 - utilization)
+        - record: namespace:gpu_waste_fraction:ratio
+          expr: 1 - namespace:gpu_utilization:avg

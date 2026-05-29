@@ -1,0 +1,61 @@
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+mode: deployment
+
+config:
+  receivers:
+    prometheus:
+      config:
+        scrape_configs:
+          - job_name: dcgm-exporter
+            scrape_interval: 30s
+            kubernetes_sd_configs:
+              - role: endpoints
+                namespaces:
+                  names:
+                    - gpu-operator
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_endpoints_name]
+                regex: nvidia-dcgm-exporter
+                action: keep
+              - source_labels: [__meta_kubernetes_endpoint_port_name]
+                regex: gpu-metrics
+                action: keep
+
+  processors:
+    batch:
+      timeout: 10s
+    resource:
+      attributes:
+        - key: instance_type
+          value: p4d.24xlarge
+          action: upsert
+
+  exporters:
+    prometheus:
+      endpoint: "0.0.0.0:8889"
+      resource_to_telemetry_conversion:
+        enabled: true
+
+  service:
+    pipelines:
+      metrics:
+        receivers: [prometheus]
+        processors: [batch, resource]
+        exporters: [prometheus]
+
+ports:
+  prometheus:
+    enabled: true
+    containerPort: 8889
+    servicePort: 8889
+    protocol: TCP
+
+serviceMonitor:
+  enabled: true
+  metricsEndpoints:
+    - port: prometheus
+      interval: 30s
+  extraLabels:
+    release: kube-prometheus-stack

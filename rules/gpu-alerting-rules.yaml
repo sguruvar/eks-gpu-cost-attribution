@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gpu-alerting-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: gpu.alerts
+      rules:
+        - alert: HighGPUWasteByNamespace
+          expr: namespace:gpu_waste_fraction:ratio > 0.4
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Namespace {{ $labels.namespace }} wasting {{ $value | humanizePercentage }} of GPU capacity for over 10 minutes"
+            runbook_url: "runbooks/high-gpu-waste.md"
+            description: "Namespace {{ $labels.namespace }} has been wasting more than 40% of its allocated GPU capacity. Current waste: {{ $value | humanizePercentage }}."

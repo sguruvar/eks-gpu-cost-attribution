@@ -1,0 +1,19 @@
+[project]
+name = "gpu-pricing-exporter"
+version = "0.1.0"
+description = "Prometheus exporter for AWS GPU instance pricing via Price List API"
+requires-python = ">=3.11"
+dependencies = [
+    "boto3>=1.34.0",
+    "prometheus-client>=0.20.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]

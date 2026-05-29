@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: train-resnet50
+  namespace: gamedev
+  labels:
+    app: train-resnet50
+    business-unit: gamedev
+spec:
+  replicas: 20
+  selector:
+    matchLabels:
+      app: train-resnet50
+  template:
+    metadata:
+      labels:
+        app: train-resnet50
+        business-unit: gamedev
+    spec:
+      containers:
+        - name: gpu-workload
+          image: chrstnhntschl/gpu_burn:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                /root/gpu_burn 300
+              done
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        workload: gpu

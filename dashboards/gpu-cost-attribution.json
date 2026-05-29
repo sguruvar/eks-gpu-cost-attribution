@@ -1,0 +1,130 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "title": "Overview",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color": "green", "value": null}] } } },
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 1 },
+      "title": "GPU Cost/hr (selected)",
+      "type": "stat",
+      "targets": [{ "expr": "sum(namespace:gpu_allocated_cost_per_hour:sum{namespace=~\"$namespace\"})", "legendFormat": "" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.3}, {"color": "red", "value": 0.5}] } } },
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 1 },
+      "title": "Avg Waste % (selected)",
+      "type": "stat",
+      "targets": [{ "expr": "avg(namespace:gpu_waste_fraction:ratio{namespace=~\"$namespace\"})", "legendFormat": "" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color": "blue", "value": null}] } } },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 1 },
+      "title": "MIG Slices In Use (selected)",
+      "type": "stat",
+      "targets": [{ "expr": "sum(namespace:gpu_slices_allocated:sum{namespace=~\"$namespace\"})", "legendFormat": "" }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "title": "Per-Namespace Breakdown",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 6 },
+      "title": "Namespace Cost Breakdown",
+      "type": "table",
+      "targets": [
+        { "expr": "namespace:gpu_slices_allocated:sum{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}", "format": "table", "instant": true, "refId": "A" },
+        { "expr": "namespace:gpu_allocated_cost_per_hour:sum{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}", "format": "table", "instant": true, "refId": "B" },
+        { "expr": "namespace:gpu_effective_cost_per_hour:sum{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}", "format": "table", "instant": true, "refId": "C" },
+        { "expr": "namespace:gpu_waste_fraction:ratio{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}", "format": "table", "instant": true, "refId": "D" }
+      ],
+      "transformations": [
+        { "id": "seriesToColumns", "options": { "byField": "namespace" } },
+        { "id": "organize", "options": { "excludeByName": { "Time": true, "Time 1": true, "Time 2": true, "Time 3": true, "Time 4": true }, "renameByName": { "namespace": "Namespace", "Value #A": "MIG Slices", "Value #B": "Cost/hr ($)", "Value #C": "Effective $/hr", "Value #D": "Waste %" } } }
+      ],
+      "fieldConfig": {
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Waste %" }, "properties": [{ "id": "unit", "value": "percentunit" }, { "id": "thresholds", "value": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.3}, {"color": "red", "value": 0.5}] } }, { "id": "custom.displayMode", "value": "color-background" }] },
+          { "matcher": { "id": "byName", "options": "Cost/hr ($)" }, "properties": [{ "id": "unit", "value": "currencyUSD" }] },
+          { "matcher": { "id": "byName", "options": "Effective $/hr" }, "properties": [{ "id": "unit", "value": "currencyUSD" }] }
+        ]
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+      "title": "Trends",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "title": "Cost/hr Over Time",
+      "type": "timeseries",
+      "targets": [{ "expr": "namespace:gpu_allocated_cost_per_hour:sum{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1, "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.3}, {"color": "red", "value": 0.5}] } } },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "title": "Waste % Over Time",
+      "type": "timeseries",
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] } },
+      "targets": [{ "expr": "namespace:gpu_waste_fraction:ratio{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}" }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 21 },
+      "title": "Per-Pod GPU Utilization",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1 } },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
+      "title": "Pod GPU Utilization (SM Activity)",
+      "type": "timeseries",
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "lastNotNull"] } },
+      "targets": [{ "expr": "namespace_pod:dcgm_gr_engine_active:avg5m{namespace=~\"$namespace\"}", "legendFormat": "{{namespace}}/{{pod}}" }]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["gpu", "cost", "attribution", "mig"],
+  "templating": {
+    "list": [
+      {
+        "allValue": "gamedev|genai|riskmanagement",
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(namespace:gpu_slices_allocated:sum, namespace)",
+        "includeAll": true,
+        "multi": false,
+        "name": "namespace",
+        "query": "label_values(namespace:gpu_slices_allocated:sum, namespace)",
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "GPU Cost Attribution",
+  "uid": "gpu-cost-attribution"
+}

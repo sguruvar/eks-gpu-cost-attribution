@@ -1,0 +1,30 @@
+rule_files:
+  - ../gpu-recording-rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # MIG mode: pod in gamedev namespace on MIG slice 0
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="train-pod-1",namespace="gamedev",GPU_I_ID="0",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.8 0.85 0.9 0.75 0.8 0.82'
+      # MIG mode: pod in genai namespace on MIG slice 3
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="inference-pod-1",namespace="genai",GPU_I_ID="3",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.3 0.25 0.35 0.3 0.28 0.32'
+      # MIG mode: pod in riskmanagement on MIG slice 5
+      - series: 'DCGM_FI_PROF_GR_ENGINE_ACTIVE{pod="risk-calc-1",namespace="riskmanagement",GPU_I_ID="5",gpu="1",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+        values: '0.6 0.55 0.65 0.58 0.62 0.6'
+
+    promql_expr_test:
+      - expr: 'namespace_pod:dcgm_gr_engine_active:avg5m{namespace="gamedev",pod="train-pod-1"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{pod="train-pod-1",namespace="gamedev",GPU_I_ID="0",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+            value: 0.82
+
+      - expr: 'namespace_pod:dcgm_gr_engine_active:avg5m{namespace="genai"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{pod="inference-pod-1",namespace="genai",GPU_I_ID="3",gpu="0",node="gpu-node-1",instance_type="p4d.24xlarge"}'
+            value: 0.3
